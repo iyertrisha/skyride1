@@ -12,6 +12,7 @@ import { Location, TaxiTier, Booking } from '@/types/booking';
 import { calculateDistance, calculateFare, calculateFlightDuration, generateTaxiId, TAXI_TIERS } from '@/lib/taxi-config';
 import { MapPin, Navigation, History, Plane } from 'lucide-react';
 import { toast } from 'sonner';
+import { saveBooking } from '@/integrations/supabase/bookings';
 
 type BookingStep = 'location' | 'tier' | 'details' | 'tracking';
 
@@ -61,7 +62,7 @@ const Index = () => {
     setStep('details');
   };
 
-  const handleBookingSubmit = (name: string, phone: string) => {
+  const handleBookingSubmit = async (name: string, phone: string) => {
     if (!startLocation || !endLocation) return;
 
     const tierConfig = TAXI_TIERS.find(t => t.id === selectedTier)!;
@@ -83,7 +84,15 @@ const Index = () => {
       userPhone: phone
     };
 
-    // Save to localStorage
+    // Save to Supabase database
+    const { success, error } = await saveBooking(booking);
+
+    if (!success) {
+      // Still save to localStorage as fallback
+      toast.warning(`Booking saved locally. Database error: ${error || 'Unknown error'}`);
+    }
+
+    // Always save to localStorage as backup
     const bookings = JSON.parse(localStorage.getItem('bookings') || '[]');
     bookings.push(booking);
     localStorage.setItem('bookings', JSON.stringify(bookings));

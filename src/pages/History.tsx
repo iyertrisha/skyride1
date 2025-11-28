@@ -4,16 +4,45 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Booking } from '@/types/booking';
 import { ArrowLeft, MapPin, Calendar, CreditCard } from 'lucide-react';
+import { fetchAllBookings } from '@/integrations/supabase/bookings';
+import { toast } from 'sonner';
 
 const History = () => {
   const navigate = useNavigate();
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const savedBookings = JSON.parse(localStorage.getItem('bookings') || '[]');
-    // Sort by timestamp, most recent first
-    const sortedBookings = savedBookings.sort((a: Booking, b: Booking) => b.timestamp - a.timestamp);
-    setBookings(sortedBookings.slice(0, 5)); // Show last 5 bookings
+    const loadBookings = async () => {
+      setLoading(true);
+      try {
+        // Try to fetch from Supabase first
+        const { bookings: dbBookings, error } = await fetchAllBookings(50);
+        
+        if (error) {
+          console.warn('Failed to fetch from database, falling back to localStorage:', error);
+          // Fallback to localStorage
+          const savedBookings = JSON.parse(localStorage.getItem('bookings') || '[]');
+          const sortedBookings = savedBookings.sort((a: Booking, b: Booking) => b.timestamp - a.timestamp);
+          setBookings(sortedBookings);
+        } else {
+          setBookings(dbBookings);
+          // Also update localStorage with fetched bookings for offline access
+          localStorage.setItem('bookings', JSON.stringify(dbBookings));
+        }
+      } catch (error) {
+        console.error('Error loading bookings:', error);
+        // Fallback to localStorage
+        const savedBookings = JSON.parse(localStorage.getItem('bookings') || '[]');
+        const sortedBookings = savedBookings.sort((a: Booking, b: Booking) => b.timestamp - a.timestamp);
+        setBookings(sortedBookings);
+        toast.error('Failed to load bookings from database. Showing local data.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadBookings();
   }, []);
 
   const getStatusColor = (status: string) => {
@@ -37,7 +66,14 @@ const History = () => {
           <h1 className="text-3xl font-bold text-foreground">Booking History</h1>
         </div>
 
-        {bookings.length === 0 ? (
+        {loading ? (
+          <Card className="p-12 text-center shadow-elevated">
+            <div className="text-6xl mb-4">✈️</div>
+            <h2 className="text-xl font-semibold text-foreground mb-2">
+              Loading bookings...
+            </h2>
+          </Card>
+        ) : bookings.length === 0 ? (
           <Card className="p-12 text-center shadow-elevated">
             <div className="text-6xl mb-4">✈️</div>
             <h2 className="text-xl font-semibold text-foreground mb-2">
