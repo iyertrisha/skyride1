@@ -2,9 +2,10 @@
 
 ## 📱 App Description
 
-SkyRide is an innovative flying taxi booking platform designed for Bengaluru's urban mobility needs. This creates a merge conflict
 
-The platform provides an intuitive interface for users to:
+
+ SkyRide is an innovative flying taxi booking platform designed for Bengaluru's urban mobility needs. The platform provides an intuitive interface for users to:
+
 
 - **Select Locations**: Choose pickup and destination points on an interactive map
 - **Choose Service Tier**: Select from Economy, Standard, or Premium flying taxi options
@@ -251,3 +252,4 @@ This project is part of an academic assignment.
 ---
 
 **Note**: This application requires a Supabase account and project to function. See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for detailed database setup instructions.
+
